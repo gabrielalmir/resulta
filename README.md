@@ -1,228 +1,80 @@
 # Resulta
 
-![Build Status](https://github.com/gabrielalmir/resulta/actions/workflows/npm-publish.yml/badge.svg)
-
-Resulta is a TypeScript library that provides a `Result` type for handling success and error values in a functional way. It is inspired by the Result type in Rust.
+Resulta is a small, dependency-free TypeScript library for representing expected failures as immutable `Result` and optional values as `Option`. It ships tree-shakeable ESM, CommonJS, declarations, and source maps.
 
 ## Installation
-
-You can install Resulta using npm:
 
 ```sh
 npm install resulta
 ```
 
-Or using yarn:
+Node.js 18 or newer is supported. Modern bundlers and TypeScript 5.0+ are recommended.
 
-```sh
-yarn add resulta
-```
-
-## Usage
-
-### Basic Usage
+## Start here
 
 ```ts
-import { ok, err, Result } from 'resulta';
+import { err, ok, type Result } from "resulta";
 
-function hello(message = ''): Result<string, Error> {
-    if (!message) {
-        return err(new Error('hello without world'));
-    }
-
-    return ok(`hello ${message}`);
+function divide(left: number, right: number): Result<number, "division-by-zero"> {
+  return right === 0 ? err("division-by-zero") : ok(left / right);
 }
 
-const result = hello();
-
-if (result.ok) {
-    console.log(result.value);
-} else {
-    console.error(result.error);
-}
+const result = divide(6, 2);
+if (result.ok) console.log(result.value); // narrowed to Ok<number>
+else console.error(result.error); // narrowed to Err<"division-by-zero">
 ```
 
-### Async Functions
+## Composition and explicit errors
+
+`map` transforms success, `mapErr` transforms failure, and `flatMap` chains operations while composing their error types. Callback exceptions propagate: use `tryCatch` when thrown code is intentional.
 
 ```ts
-import { tryCatchAsync } from 'resulta';
+import { flatMap, map, tryCatch } from "resulta";
 
-async function fetchData(): Promise<string> {
-    // Simulate an async operation
-    return "data";
-}
-
-async function main() {
-    const result = await tryCatchAsync(fetchData);
-
-    if (result.ok) {
-        console.log(result.value);
-    } else {
-        console.error(result.error);
-    }
-}
-
-main();
+const parsed = tryCatch(() => JSON.parse("{\"count\":2}"), (cause) => ({ kind: "invalid-json" as const, cause }));
+const count = flatMap(parsed, (value) =>
+  typeof value === "object" && value !== null && "count" in value
+    ? map({ ok: true, value: value.count }, Number)
+    : { ok: false, error: { kind: "invalid-shape" as const } },
+);
 ```
 
-## API
+The mapper receives `unknown`; the library never invents an application error type.
 
-### `ok<T>(value: T): Ok<T>`
+## Asynchronous work
 
-Returns an object representing an Ok result.
-
-### `err<E>(error: E): Err<E>`
-
-Returns an object representing an Err result.
-
-### `tryCatchAsync<T, E>(fn: () => Promise<T>): Promise<Result<T, E>>`
-
-Executes a provided asynchronous function and returns a `Result` type.
-
-## Additional Features
-
-### `map<T, U, E>(result: Result<T, E>, fn: (value: T) => U): Result<U, E>`
-
-Transforms the value of a successful `Result` using the provided function.
-
-**Example:**
 ```ts
-import { map, ok } from 'resulta';
+import { tryCatchAsync } from "resulta";
 
-const result = ok(2);
-const mappedResult = map(result, (value) => value * 2);
-
-console.log(mappedResult); // { ok: true, value: 4 }
+const response = await tryCatchAsync(
+  () => fetch("https://example.com/data.json"),
+  (cause) => ({ kind: "network" as const, cause }),
+);
 ```
 
-### `mapErr<T, E, F>(result: Result<T, E>, fn: (error: E) => F): Result<T, F>`
+`fromPromise` wraps an existing promise. `tryCatchAsync` also catches a synchronous throw while creating one. Both require an explicit error mapper.
 
-Transforms the error of a failed `Result` using the provided function.
+## Result versus Option
 
-**Example:**
-```ts
-import { mapErr, err } from 'resulta';
+Use `Result<T, E>` when absence or failure needs an explanation. Use `Option<T>` when only presence matters. `fromNullable`, `optionToResult`, and `resultToOption` bridge nullable data and both types.
 
-const result = err('Error occurred');
-const mappedError = mapErr(result, (error) => `Mapped: ${error}`);
+## API reference
 
-console.log(mappedError); // { ok: false, error: 'Mapped: Error occurred' }
-```
+| Area | Public API |
+| --- | --- |
+| Result types | `Result`, `Ok`, `Err` |
+| Result construction/guards | `ok`, `err`, `isOk`, `isErr` |
+| Result operations | `map`, `mapErr`, `flatMap`, `combine`, `validate`, `unwrapOrElse` |
+| Exception boundaries | `tryCatch`, `tryCatchAsync`, `fromPromise` |
+| Option types | `Option`, `Some`, `None` |
+| Option construction/guards | `some`, `none`, `fromNullable`, `isSome`, `isNone` |
+| Option operations | `mapOption`, `flatMapOption`, `unwrapOptionOrElse` |
+| Conversions | `optionToResult`, `resultToOption` |
 
-### `combine<T, E>(results: Result<T, E>[]): Result<T[], E>`
+Every function is documented in its generated declaration. Operations accepting callbacks let callback exceptions propagate unless explicitly described as an exception boundary.
 
-Combines multiple `Result` objects into a single `Result` containing an array of values.
-
-**Example:**
-```ts
-import { combine, ok, err } from 'resulta';
-
-const results = [ok(1), ok(2), ok(3)];
-const combined = combine(results);
-
-console.log(combined); // { ok: true, value: [1, 2, 3] }
-```
-
-### `optionToResult<T, E>(option: Option<T>, error: E): Result<T, E>`
-
-Converts an `Option` to a `Result`, using the provided error if the `Option` is `None`.
-
-**Example:**
-```ts
-import { optionToResult, some, none } from 'resulta';
-
-const option = some(42);
-const result = optionToResult(option, 'No value');
-
-console.log(result); // { ok: true, value: 42 }
-```
-
-### `resultToOption<T, E>(result: Result<T, E>): Option<T>`
-
-Converts a `Result` to an `Option`, discarding the error if present.
-
-**Example:**
-```ts
-import { resultToOption, ok, err } from 'resulta';
-
-const result = ok(42);
-const option = resultToOption(result);
-
-console.log(option); // { isSome: true, value: 42 }
-```
-
-### `mapOption<T, U>(option: Option<T>, fn: (value: T) => U): Option<U>`
-
-Transforms the value of an `Option` using the provided function.
-
-**Example:**
-```ts
-import { mapOption, some } from 'resulta';
-
-const option = some(2);
-const mappedOption = mapOption(option, (value) => value * 2);
-
-console.log(mappedOption); // { isSome: true, value: 4 }
-```
-
-### `unwrapOption<T>(option: Option<T>, defaultValue: T): T`
-
-Unwraps the value of an `Option`, returning a default value if it is `None`.
-
-**Example:**
-```ts
-import { unwrapOption, none } from 'resulta';
-
-const option = none();
-const value = unwrapOption(option, 0);
-
-console.log(value); // 0
-```
-
-### `flatMap<T, U, E>(result: Result<T, E>, fn: (value: T) => Result<U, E>): Result<U, E>`
-
-Transforms the value of a successful `Result` using the provided function, allowing chaining.
-
-**Example:**
-```ts
-import { flatMap, ok } from 'resulta';
-
-const result = ok(2);
-const flatMapped = flatMap(result, (value) => ok(value * 2));
-
-console.log(flatMapped); // { ok: true, value: 4 }
-```
-
-### `validate<T, E>(value: T, predicate: (value: T) => boolean, error: E): Result<T, E>`
-
-Validates a value using a predicate function, returning a `Result`.
-
-**Example:**
-```ts
-import { validate } from 'resulta';
-
-const result = validate(10, (value) => value > 5, 'Value must be greater than 5');
-
-console.log(result); // { ok: true, value: 10 }
-```
-
-### `fromPromise<T, E>(promise: Promise<T>, errorHandler: (error: unknown) => E): Promise<Result<T, E>>`
-
-Converts a `Promise` to a `Result`, using an error handler for rejected Promises.
-
-**Example:**
-```ts
-import { fromPromise } from 'resulta';
-
-async function fetchData() {
-    return 'data';
-}
-
-const result = await fromPromise(fetchData(), (error) => `Error: ${error}`);
-
-console.log(result); // { ok: true, value: 'data' }
-```
+See [the v1 migration guide](MIGRATION.md), [changelog](CHANGELOG.md), and [contribution guide](CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT. See [LICENSE](LICENSE).
