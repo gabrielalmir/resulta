@@ -1,6 +1,6 @@
 {
   "name": "resulta",
-  "version": "2.0.0-rc.0",
+  "version": "2.0.0",
   "description": "Small, typed Result and Option primitives for explicit error handling.",
   "type": "module",
   "main": "./dist/index.cjs",

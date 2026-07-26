@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
 - Reach ~85% parity with the significant surface of Rust's `Result` and `Option`, adding: `isOkAnd`, `isErrAnd`, `inspect`, `inspectErr`, `mapOr`, `and`, `or`, `unwrapOr`, `flatten`, `transpose`, `resultToArray`, `errToOption`; `isSomeAnd`, `isNoneOr`, `inspectOption`, `filterOption`, `mapOrOption`, `andOption`, `orOption`, `orElseOption`, `xorOption`, `zipOption`, `unzipOption`, `flattenOption`, `combineOption`, `unwrapOptionOr`, `optionToArray`, `transposeOption`.
 - Document the mapping method by method in `docs/rust-parity.md`, including what is deliberately omitted (`unwrap`, `expect`, eager `ok_or`) and what TypeScript cannot express (`unwrap_or_default`, `#[must_use]`).
