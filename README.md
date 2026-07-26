@@ -41,6 +41,46 @@ const count = flatMap(parsed, (value) =>
 
 The mapper receives `unknown`; the library never invents an application error type.
 
+### Custom exception classes as errors
+
+`Result` can carry class instances, so applications can keep their existing exception hierarchy while making expected failures explicit. Return the exception in `err` instead of throwing it, then narrow the error with `instanceof`.
+
+```ts
+import { err, match, ok, type Result } from "resulta";
+
+class UserLookupError extends Error {}
+
+class UserNotFoundError extends UserLookupError {
+  constructor(readonly userId: string) {
+    super(`User ${userId} was not found`);
+    this.name = "UserNotFoundError";
+  }
+}
+
+class UserRepositoryError extends UserLookupError {
+  constructor(readonly cause: unknown) {
+    super("The user repository is unavailable", { cause });
+    this.name = "UserRepositoryError";
+  }
+}
+
+type User = Readonly<{ id: string; name: string }>;
+
+function findUser(id: string): Result<User, UserNotFoundError | UserRepositoryError> {
+  if (id === "missing") return err(new UserNotFoundError(id));
+
+  return ok({ id, name: "Ada" });
+}
+
+const message = match(findUser("missing"), {
+  ok: (user) => `Welcome, ${user.name}`,
+  err: (error) =>
+    error instanceof UserNotFoundError ? `Unknown user: ${error.userId}` : error.message,
+});
+```
+
+Use `tryCatch` or `tryCatchAsync` when calling code that really throws, and map its `unknown` cause to the appropriate custom exception class. A `Result` preserves the instance, including custom fields, `cause`, stack information, and `instanceof` behavior.
+
 ## Recovering and consuming
 
 `orElse` turns a failure into another attempt, and `match` consumes both variants exhaustively so no case is forgotten.
