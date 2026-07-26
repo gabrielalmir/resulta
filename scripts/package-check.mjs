@@ -6,6 +6,8 @@ import { createRequire } from "node:module";
 
 const manifest = JSON.parse(await readFile("package.json", "utf8"));
 if (!manifest.exports?.["."]?.import || !manifest.exports?.["."]?.require || !manifest.exports?.["."]?.types) throw new Error("Incomplete exports map");
+const jsr = JSON.parse(await readFile("jsr.json", "utf8"));
+if (jsr.version !== manifest.version) throw new Error(`Version drift: package.json ${manifest.version} vs jsr.json ${jsr.version}`);
 const directory = await mkdtemp(join(tmpdir(), "resulta-package-"));
 try {
   const tarball = execFileSync("npm", ["pack", "--silent"], { encoding: "utf8" }).trim().split("\n").at(-1);
@@ -18,9 +20,12 @@ try {
   execFileSync(process.execPath, ["esm.mjs"], { cwd: directory, stdio: "inherit" });
   execFileSync(process.execPath, ["cjs.cjs"], { cwd: directory, stdio: "inherit" });
   execFileSync(join(process.cwd(), "node_modules", ".bin", "tsc"), ["-p", "tsconfig.json"], { cwd: directory, stdio: "inherit" });
-  let internalBlocked = false;
-  try { createRequire(join(directory, "boundary.cjs")).resolve("resulta/result"); } catch { internalBlocked = true; }
-  if (!internalBlocked) throw new Error("Internal package imports are not blocked");
+  const boundaryRequire = createRequire(join(directory, "boundary.cjs"));
+  for (const internal of ["resulta/result", "resulta/option", "resulta/async", "resulta/match", "resulta/conversions"]) {
+    let blocked = false;
+    try { boundaryRequire.resolve(internal); } catch { blocked = true; }
+    if (!blocked) throw new Error(`Internal package import is not blocked: ${internal}`);
+  }
   console.log("Packed ESM, CommonJS, declarations, and internal export boundary passed.");
   await rm(tarball);
 } finally {

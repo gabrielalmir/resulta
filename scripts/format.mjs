@@ -9,7 +9,7 @@ async function collect(directory) {
     else if (path.endsWith(".ts") || path.endsWith(".mjs")) files.push(path);
   }
 }
-await Promise.all(["src", "tests", "scripts"].map(collect));
+await Promise.all(["src", "tests", "scripts", "examples"].map(collect));
 let invalid = false;
 for (const file of files) {
   const input = await readFile(file, "utf8");

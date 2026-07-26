@@ -19,15 +19,15 @@
   "engines": { "node": ">=18" },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "tsc -p tsconfig.json --noEmit",
     "format": "node scripts/format.mjs --write",
     "format:check": "node scripts/format.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage.enabled=false && node scripts/coverage-contract.mjs",
+    "test:coverage": "vitest run --coverage",
+    "example": "tsx examples/index.ts",
     "build": "tsup",
     "package:check": "npm run build && node scripts/package-check.mjs",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage && npm run package:check",
+    "check": "npm run typecheck && npm run format:check && npm run test:coverage && npm run package:check",
     "prepack": "npm run build"
   },
   "repository": { "type": "git", "url": "git+https://github.com/gabrielalmir/resulta.git" },
@@ -39,7 +39,9 @@
   "devDependencies": {
     "@types/node": "^22.14.0",
     "tsup": "^8.4.0",
+    "tsx": "^4.19.3",
     "typescript": "^5.8.3",
+    "@vitest/coverage-v8": "^3.1.1",
     "vitest": "^3.1.1"
   }
 }

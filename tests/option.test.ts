@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { flatMapOption, fromNullable, isNone, isSome, mapOption, none, some, unwrapOptionOrElse } from "../src/index.js";
 
 describe("Option", () => {
@@ -23,7 +23,18 @@ describe("Option", () => {
     expect(unwrapOptionOrElse(some(""), () => "fallback")).toBe("");
     expect(unwrapOptionOrElse(none(), () => "fallback")).toBe("fallback");
   });
+  it("returns the empty option by reference on the pass-through branch", () => {
+    const empty = none();
+    expect(mapOption(empty, String)).toBe(empty);
+    expect(flatMapOption(empty, some)).toBe(empty);
+  });
+  it("never invokes the fallback for a present value", () => {
+    const fallback = vi.fn(() => "unused");
+    expect(unwrapOptionOrElse(some("value"), fallback)).toBe("value");
+    expect(fallback).not.toHaveBeenCalled();
+  });
   it("lets mapper exceptions propagate", () => {
     expect(() => mapOption(some(1), () => { throw new Error("callback"); })).toThrow("callback");
+    expect(() => flatMapOption(some(1), () => { throw new Error("callback"); })).toThrow("callback");
   });
 });

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Add `orElse` to recover an error into another result.
+- Add `match` and `matchOption` for exhaustive consumption with named branches.
+- Add `mapAsync` and `flatMapAsync` to chain a pending result without unwrapping between steps.
+- **Breaking (since `2.0.0-rc.0`):** `validate` now takes `onInvalid: () => E` instead of an eager `error`, aligning every error argument in the library on lazy construction.
+- Enforce 100% V8 coverage thresholds and run `tests/types.test-d.ts` in Vitest typecheck mode, replacing the name-matching coverage contract script.
+- Compile and format `examples/` in CI; the example is now in English and imports the local source.
+- Run CI on Node 18, 20, and 22; verify `package.json` and `jsr.json` versions match before publishing.
+
 ## 2.0.0-rc.0
 
 - Redesign public values as readonly discriminated unions.
