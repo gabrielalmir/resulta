@@ -1,36 +1,40 @@
 {
   "name": "resulta",
-  "version": "1.1.2",
-  "description": "resulta is a TypeScript utility for handling results in an expressive way, inspired by Rust's Result type.",
-  "main": "./dist/index.js",
-  "module": "./dist/index.mjs",
+  "version": "2.0.0-rc.0",
+  "description": "Small, typed Result and Option primitives for explicit error handling.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md", "MIGRATION.md"],
+  "sideEffects": false,
+  "engines": { "node": ">=18" },
   "scripts": {
-    "test": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "format": "node scripts/format.mjs --write",
+    "format:check": "node scripts/format.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage.enabled=false && node scripts/coverage-contract.mjs",
     "build": "tsup",
-    "prepublishOnly": "npm run build"
+    "package:check": "npm run build && node scripts/package-check.mjs",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage && npm run package:check",
+    "prepack": "npm run build"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/gabrielalmir/resulta.git"
-  },
-  "keywords": [
-    "typescript",
-    "result",
-    "error-handling",
-    "functional-programming",
-    "rust-inspired",
-    "utility",
-    "ok",
-    "err",
-    "option",
-    "result-type"
-  ],
+  "repository": { "type": "git", "url": "git+https://github.com/gabrielalmir/resulta.git" },
+  "keywords": ["typescript", "result", "option", "error-handling", "functional-programming"],
   "author": "gabrielalmir",
   "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/gabrielalmir/resulta/issues"
-  },
+  "bugs": { "url": "https://github.com/gabrielalmir/resulta/issues" },
   "homepage": "https://github.com/gabrielalmir/resulta#readme",
   "devDependencies": {
     "@types/node": "^22.14.0",
