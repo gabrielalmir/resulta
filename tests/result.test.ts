@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { combine, err, flatMap, isErr, isOk, map, mapErr, ok, orElse, tryCatch, unwrapOrElse, validate } from "../src/index.js";
+import {
+  and, combine, err, flatMap, flatten, inspect, inspectErr, isErr, isErrAnd, isOk, isOkAnd,
+  map, mapErr, mapOr, ok, or, orElse, resultToArray, tryCatch, unwrapOr, unwrapOrElse, validate,
+} from "../src/index.js";
 
 describe("Result", () => {
   it("constructs and narrows both variants, including falsy values", () => {
@@ -67,6 +70,60 @@ describe("Result", () => {
     const error = new Error("boom");
     expect(tryCatch(() => { throw error; }, (cause) => cause)).toEqual(err(error));
     expect(tryCatch(() => undefined, String)).toEqual(ok(undefined));
+  });
+
+  it("answers predicates about each side", () => {
+    expect(isOkAnd(ok(2), (value) => value > 1)).toBe(true);
+    expect(isOkAnd(ok(0), (value) => value > 1)).toBe(false);
+    expect(isOkAnd(err("x"), () => true)).toBe(false);
+    expect(isErrAnd(err("x"), (error) => error === "x")).toBe(true);
+    expect(isErrAnd(err("y"), (error) => error === "x")).toBe(false);
+    expect(isErrAnd(ok(1), () => true)).toBe(false);
+  });
+
+  it("inspects the matching side only and returns the same object", () => {
+    const onValue = vi.fn();
+    const onError = vi.fn();
+    const success = ok(1);
+    const failure = err("x");
+    expect(inspect(success, onValue)).toBe(success);
+    expect(inspect(failure, onValue)).toBe(failure);
+    expect(inspectErr(failure, onError)).toBe(failure);
+    expect(inspectErr(success, onError)).toBe(success);
+    expect(onValue).toHaveBeenCalledExactlyOnceWith(1);
+    expect(onError).toHaveBeenCalledExactlyOnceWith("x");
+  });
+
+  it("selects between eager alternatives", () => {
+    expect(and(ok(1), ok("second"))).toEqual(ok("second"));
+    expect(and(err("first"), ok("second"))).toEqual(err("first"));
+    expect(or(ok(1), ok(2))).toEqual(ok(1));
+    expect(or(err("first"), ok(2))).toEqual(ok(2));
+  });
+
+  it("flattens nested results", () => {
+    expect(flatten(ok(ok(1)))).toEqual(ok(1));
+    expect(flatten(ok(err("inner")))).toEqual(err("inner"));
+    expect(flatten(err("outer"))).toEqual(err("outer"));
+  });
+
+  it("applies eager fallbacks", () => {
+    expect(unwrapOr(ok(0), 9)).toBe(0);
+    expect(unwrapOr(err("x"), 9)).toBe(9);
+    expect(mapOr(ok(2), "fallback", String)).toBe("2");
+    expect(mapOr(err("x"), "fallback", String)).toBe("fallback");
+  });
+
+  it("evaluates eager arguments even on the branch that discards them", () => {
+    const build = vi.fn(() => ok("unused"));
+    or(ok("kept"), build());
+    expect(build).toHaveBeenCalledOnce();
+  });
+
+  it("collects into an array for iterable interop", () => {
+    expect(resultToArray(ok(1))).toEqual([1]);
+    expect(resultToArray(err("x"))).toEqual([]);
+    expect([ok(1), err("x"), ok(2)].flatMap(resultToArray)).toEqual([1, 2]);
   });
 
   it("lets callback exceptions propagate", () => {

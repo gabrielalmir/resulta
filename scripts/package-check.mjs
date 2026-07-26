@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 
 const manifest = JSON.parse(await readFile("package.json", "utf8"));
 if (!manifest.exports?.["."]?.import || !manifest.exports?.["."]?.require || !manifest.exports?.["."]?.types) throw new Error("Incomplete exports map");
-const jsr = JSON.parse(await readFile("jsr.json", "utf8"));
-if (jsr.version !== manifest.version) throw new Error(`Version drift: package.json ${manifest.version} vs jsr.json ${jsr.version}`);
+const jsrManifest = JSON.parse(await readFile("jsr.json", "utf8"));
+if (jsrManifest.version !== manifest.version) throw new Error(`Version drift: package.json ${manifest.version} vs jsr.json ${jsrManifest.version}`);
 const directory = await mkdtemp(join(tmpdir(), "resulta-package-"));
 try {
   const tarball = execFileSync("npm", ["pack", "--silent"], { encoding: "utf8" }).trim().split("\n").at(-1);

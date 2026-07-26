@@ -3,5 +3,5 @@
   "version": "2.0.0-rc.0",
   "license": "MIT",
   "exports": "./src/index.ts",
-  "publish": { "include": ["src", "README.md", "LICENSE", "CHANGELOG.md", "MIGRATION.md"] }
+  "publish": { "include": ["src", "README.md", "LICENSE", "CHANGELOG.md", "MIGRATION.md", "docs"] }
 }

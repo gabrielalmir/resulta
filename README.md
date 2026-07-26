@@ -87,18 +87,45 @@ Use `Result<T, E>` when absence or failure needs an explanation. Use `Option<T>`
 
 ## API reference
 
-| Area | Public API |
-| --- | --- |
-| Result types | `Result`, `Ok`, `Err` |
-| Result construction/guards | `ok`, `err`, `isOk`, `isErr` |
-| Result operations | `map`, `mapErr`, `flatMap`, `orElse`, `combine`, `validate`, `unwrapOrElse` |
-| Exception boundaries | `tryCatch`, `tryCatchAsync`, `fromPromise` |
-| Pending results | `mapAsync`, `flatMapAsync` |
-| Exhaustive consumption | `match`, `matchOption` |
-| Option types | `Option`, `Some`, `None` |
-| Option construction/guards | `some`, `none`, `fromNullable`, `isSome`, `isNone` |
-| Option operations | `mapOption`, `flatMapOption`, `unwrapOptionOrElse` |
-| Conversions | `optionToResult`, `resultToOption` |
+The API mirrors Rust's `Result` and `Option` where TypeScript allows it. Names that would collide between the two types carry an `-Option` suffix.
+
+### `Result<T, E>`
+
+| Area | Public API | Rust |
+| --- | --- | --- |
+| Types | `Result`, `Ok`, `Err` | `Result`, `Ok`, `Err` |
+| Construction | `ok`, `err` | `Ok`, `Err` |
+| Inspection | `isOk`, `isErr`, `isOkAnd`, `isErrAnd`, `inspect`, `inspectErr` | `is_ok`, `is_err`, `is_ok_and`, `is_err_and`, `inspect`, `inspect_err` |
+| Transformation | `map`, `mapErr`, `mapOr`, `flatMap`, `and`, `flatten` | `map`, `map_err`, `map_or`, `and_then`, `and`, `flatten` |
+| Recovery | `orElse`, `or`, `unwrapOrElse`, `unwrapOr` | `or_else`, `or`, `unwrap_or_else`, `unwrap_or` |
+| Consumption | `match`, `resultToArray` | `map_or_else`, `iter` |
+| Collections | `combine` | `collect::<Result<Vec<_>, _>>()` |
+| Validation | `validate` | — |
+
+### `Option<T>`
+
+| Area | Public API | Rust |
+| --- | --- | --- |
+| Types | `Option`, `Some`, `None` | `Option`, `Some`, `None` |
+| Construction | `some`, `none`, `fromNullable` | `Some`, `None`, — |
+| Inspection | `isSome`, `isNone`, `isSomeAnd`, `isNoneOr`, `inspectOption` | `is_some`, `is_none`, `is_some_and`, `is_none_or`, `inspect` |
+| Transformation | `mapOption`, `mapOrOption`, `flatMapOption`, `filterOption`, `andOption`, `flattenOption` | `map`, `map_or`, `and_then`, `filter`, `and`, `flatten` |
+| Recovery | `orElseOption`, `orOption`, `xorOption`, `unwrapOptionOrElse`, `unwrapOptionOr` | `or_else`, `or`, `xor`, `unwrap_or_else`, `unwrap_or` |
+| Pairing | `zipOption`, `unzipOption` | `zip`, `unzip` |
+| Consumption | `matchOption`, `optionToArray` | `map_or_else`, `iter` |
+| Collections | `combineOption` | `collect::<Option<Vec<_>>>()` |
+
+### Conversions and async
+
+| Area | Public API | Rust |
+| --- | --- | --- |
+| Between the two types | `optionToResult`, `resultToOption`, `errToOption`, `transpose`, `transposeOption` | `ok_or_else`, `ok`, `err`, `transpose`, `transpose` |
+| Exception boundaries | `tryCatch`, `tryCatchAsync`, `fromPromise` | — |
+| Pending results | `mapAsync`, `flatMapAsync` | — |
+
+Where Rust offers an eager and a lazy form, so does `resulta`: `unwrapOr`/`unwrapOrElse`, `or`/`orElse`, `mapOr` with `match` as the lazy counterpart. Prefer the lazy form when the fallback is expensive; the eager argument is always evaluated.
+
+There is no `unwrap`, `expect`, or `unwrap_or_default`. See [the Rust parity table](docs/rust-parity.md) for the complete mapping, including what is deliberately omitted and what TypeScript cannot express.
 
 Every function is documented in its generated declaration. Operations accepting callbacks let callback exceptions propagate unless explicitly described as an exception boundary.
 

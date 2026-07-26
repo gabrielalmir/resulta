@@ -1,7 +1,54 @@
 export type { Err, Ok, Result } from "./result.js";
-export { combine, err, flatMap, isErr, isOk, map, mapErr, ok, orElse, tryCatch, unwrapOrElse, validate } from "./result.js";
+export {
+  and,
+  combine,
+  err,
+  flatMap,
+  flatten,
+  inspect,
+  inspectErr,
+  isErr,
+  isErrAnd,
+  isOk,
+  isOkAnd,
+  map,
+  mapErr,
+  mapOr,
+  ok,
+  or,
+  orElse,
+  resultToArray,
+  tryCatch,
+  unwrapOr,
+  unwrapOrElse,
+  validate,
+} from "./result.js";
 export type { None, Option, Some } from "./option.js";
-export { flatMapOption, fromNullable, isNone, isSome, mapOption, none, some, unwrapOptionOrElse } from "./option.js";
+export {
+  andOption,
+  combineOption,
+  filterOption,
+  flatMapOption,
+  flattenOption,
+  fromNullable,
+  inspectOption,
+  isNone,
+  isNoneOr,
+  isSome,
+  isSomeAnd,
+  mapOption,
+  mapOrOption,
+  none,
+  optionToArray,
+  orElseOption,
+  orOption,
+  some,
+  unwrapOptionOr,
+  unwrapOptionOrElse,
+  unzipOption,
+  xorOption,
+  zipOption,
+} from "./option.js";
 export { flatMapAsync, fromPromise, mapAsync, tryCatchAsync } from "./async.js";
 export { match, matchOption } from "./match.js";
-export { optionToResult, resultToOption } from "./conversions.js";
+export { errToOption, optionToResult, resultToOption, transpose, transposeOption } from "./conversions.js";
