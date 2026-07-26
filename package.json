@@ -14,7 +14,7 @@
     },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "README.md", "LICENSE", "CHANGELOG.md", "MIGRATION.md", "docs"],
+  "files": ["dist", "README.md", "llms.txt", "LICENSE", "CHANGELOG.md", "MIGRATION.md", "docs"],
   "sideEffects": false,
   "engines": { "node": ">=18" },
   "scripts": {

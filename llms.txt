@@ -1,0 +1,64 @@
+# Resulta
+
+> Resulta is a small, dependency-free TypeScript library for immutable, explicitly typed Result and Option values.
+
+Package: `resulta`
+Runtime support: Node.js 18 or newer
+Source: https://github.com/gabrielalmir/resulta
+
+## Documentation
+
+- [README](https://github.com/gabrielalmir/resulta/blob/main/README.md): installation, guides, examples, and API overview
+- [Rust parity](https://github.com/gabrielalmir/resulta/blob/main/docs/rust-parity.md): mapping between Resulta and Rust Result/Option APIs
+- [Migration guide](https://github.com/gabrielalmir/resulta/blob/main/MIGRATION.md): migration from Resulta 1.x to 2.x
+- [Architecture](https://github.com/gabrielalmir/resulta/blob/main/ARCHITECTURE.md): design constraints and module boundaries
+
+## Result with custom exception classes
+
+Class instances can be used as the error type. Expected failures should be returned with `err`; use `tryCatch` or `tryCatchAsync` to convert exceptions thrown by other code.
+
+```ts
+import { err, match, ok, type Result } from "resulta";
+
+class AccountError extends Error {}
+
+class AccountNotFoundError extends AccountError {
+  constructor(readonly accountId: string) {
+    super(`Account ${accountId} was not found`);
+    this.name = "AccountNotFoundError";
+  }
+}
+
+class AccountStoreError extends AccountError {
+  constructor(readonly cause: unknown) {
+    super("The account store is unavailable", { cause });
+    this.name = "AccountStoreError";
+  }
+}
+
+type Account = Readonly<{ id: string; owner: string }>;
+
+function findAccount(id: string): Result<Account, AccountNotFoundError | AccountStoreError> {
+  if (id === "missing") return err(new AccountNotFoundError(id));
+  return ok({ id, owner: "Ada" });
+}
+
+const output = match(findAccount("missing"), {
+  ok: (account) => account.owner,
+  err: (error) =>
+    error instanceof AccountNotFoundError ? `Unknown account: ${error.accountId}` : error.message,
+});
+```
+
+The error remains the original class instance. Custom properties, `cause`, stack information, and `instanceof` narrowing are preserved.
+
+## Core API
+
+- Result construction: `ok`, `err`
+- Result inspection: `isOk`, `isErr`, `isOkAnd`, `isErrAnd`, `inspect`, `inspectErr`
+- Result transformation: `map`, `mapErr`, `flatMap`, `flatten`, `and`
+- Result recovery and consumption: `orElse`, `or`, `unwrapOrElse`, `unwrapOr`, `match`
+- Exception boundaries: `tryCatch`, `tryCatchAsync`, `fromPromise`
+- Option construction and conversion: `some`, `none`, `fromNullable`, `optionToResult`, `resultToOption`
+
+Callbacks are not exception boundaries unless explicitly documented. Resulta does not provide `unwrap` or `expect` and does not throw on its own.
